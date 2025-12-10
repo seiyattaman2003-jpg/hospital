@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>看護師キャリア・マッチングクイズ</title>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #fffbeb; /* amber-50: 淡いクリーム色 */
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // クイズデータ（変更なし）
+        const quizData = [
+            {
+                id: 1,
+                scenario: "20代前半・夜勤でしっかり経験を積みたい・救急対応の経験を積みたい・研修制度がほしい",
+                correct: { type: "大学病院", func: "急性期", ward: "救急・ICU" },
+                explanation: "救急対応の経験には「急性期」が必須。さらに研修制度の充実を求めると「大学病院」が最適です。病棟は救急外来やEICUなどが該当します。"
+            },
+            {
+                id: 2,
+                scenario: "30代後半・子育てと両立したい・夜勤なし・残業少なめ",
+                correct: { type: "クリニック", func: "機能分類なし", ward: "外来" },
+                explanation: "夜勤なし・残業少なめという条件は「クリニック」が最適。クリニックには病棟がないため機能分類は「なし（または外来のみ）」、配属は「外来」となります。"
+            },
+            {
+                id: 3,
+                scenario: "20代後半・専門性を高めたい・研究体制や症例数が多い環境希望",
+                correct: { type: "大学病院", func: "特定不可（希望による）", ward: "特定不可（希望による）" },
+                explanation: "「専門性・研究」というキーワードから「大学病院」一択です。病棟や機能は「何を専門にするか」によるため、特定できないのが正解です。"
+            },
+            {
+                id: 4,
+                scenario: "40代・ゆっくり患者と向き合いたい・夜勤少なめ・医療依存度低め",
+                correct: { type: "民間病院", func: "慢性期", ward: "療養病棟" },
+                explanation: "「夜勤少なめ（＝夜勤はある）」ことや「ゆっくり向き合う」点から、クリニックではなく「慢性期病院（療養型）」が適しています。"
+            },
+            {
+                id: 5,
+                scenario: "30代前半・日勤のみ・生活リズムを整えたい・残業は少なく",
+                correct: { type: "クリニック", func: "機能分類なし", ward: "外来" },
+                explanation: "「日勤のみ」の代表格はクリニック。生活リズムを整えやすく、入院設備がないため残業も比較的少なめです。"
+            },
+            {
+                id: 6,
+                scenario: "20代後半・リハビリ看護に興味あり・チーム医療に携わりたい",
+                correct: { type: "民間病院", func: "回復期", ward: "回復期リハ病棟" },
+                explanation: "回復期リハビリテーション専門病院の多くは「民間（医療法人）」が運営しています。チーム医療が活発なのが特徴です。"
+            },
+            {
+                id: 7,
+                scenario: "40代・外来勤務希望・時短も検討・夜勤不可",
+                correct: { type: "クリニック", func: "機能分類なし", ward: "外来" },
+                explanation: "「夜勤不可」「外来希望」であればクリニックが第一候補。病院の外来という選択肢もありますが、時短の柔軟性などからクリニックが一般的です。"
+            },
+            {
+                id: 8,
+                scenario: "20代・手術室でスキルアップしたい・教育体制ありの職場希望",
+                correct: { type: "大学病院", func: "急性期", ward: "手術室" },
+                explanation: "教育体制と手術室でのスキルアップを両立させるなら、症例数が多く教育システムが整った大学病院や大規模な総合病院が最適です。"
+            },
+            {
+                id: 9,
+                scenario: "30代・高度急性期の経験を積みたい・手術件数の多い職場希望",
+                correct: { type: "大学病院", func: "高度急性期", ward: "手術室" },
+                explanation: "高度急性期かつ手術件数重視なら「大学病院」が最も安定した正解です。（※大規模な公的病院も正解の範囲内ですが、ここでは最も機能が高い大学病院とします）"
+            },
+            {
+                id: 10,
+                scenario: "50代・比較的ゆったり勤務したい・介護度高めでも可・長期的支援希望",
+                correct: { type: "民間病院", func: "慢性期", ward: "療養病棟" },
+                explanation: "「介護度高め」「長期的支援」「ゆったり」は慢性期（療養病棟）の特徴そのものです。長期入院を受け入れるのは主に民間病院です。"
+            }
+        ];
+
+        // 選択肢の定義
+        const options = {
+            types: ["大学病院", "公的病院", "民間病院", "クリニック"],
+            funcs: ["急性期", "高度急性期", "回復期", "慢性期", "機能分類なし", "特定不可（希望による）"],
+            wards: ["救急・ICU", "一般病棟", "療養病棟", "回復期リハ病棟", "手術室", "外来", "特定不可（希望による）"]
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('start'); // start, quiz, result
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [userAnswers, setUserAnswers] = useState({ type: '', func: '', ward: '' });
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [score, setScore] = useState(0);
+
+            const currentQuestion = quizData[currentQIndex];
+
+            const handleStart = () => {
+                setGameState('quiz');
+                setCurrentQIndex(0);
+                setScore(0);
+                resetSelection();
+            };
+
+            const resetSelection = () => {
+                setUserAnswers({ type: '', func: '', ward: '' });
+                setShowFeedback(false);
+            };
+
+            const handleSelect = (category, value) => {
+                if (showFeedback) return;
+                setUserAnswers(prev => ({ ...prev, [category]: value }));
+            };
+
+            const checkAnswer = () => {
+                const isTypeCorrect = userAnswers.type === currentQuestion.correct.type;
+                const isFuncCorrect = userAnswers.func === currentQuestion.correct.func;
+                const isWardCorrect = userAnswers.ward === currentQuestion.correct.ward;
+                
+                if (isTypeCorrect && isFuncCorrect && isWardCorrect) {
+                    setScore(prev => prev + 1);
+                    return true;
+                }
+                return false;
+            };
+
+            const handleSubmit = () => {
+                checkAnswer();
+                setShowFeedback(true);
+            };
+
+            const handleNext = () => {
+                if (currentQIndex < quizData.length - 1) {
+                    setCurrentQIndex(prev => prev + 1);
+                    resetSelection();
+                } else {
+                    setGameState('result');
+                }
+            };
+
+            // スタート画面
+            if (gameState === 'start') {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="bg-white max-w-lg w-full rounded-xl shadow-xl p-8 text-center fade-in border-t-8 border-yellow-400">
+                            <div className="mb-6 text-yellow-500 text-6xl">
+                                <i className="fa-solid fa-user-nurse"></i>
+                            </div>
+                            <h1 className="text-2xl font-bold text-gray-800 mb-4">看護師 キャリア・マッチングクイズ</h1>
+                            <p className="text-gray-600 mb-8">
+                                希望条件（年齢・働き方・興味）から、最適な<br/>
+                                <span className="font-bold text-yellow-600">「病院区分」「機能」「病棟」</span><br/>
+                                を導き出しましょう！全10問。
+                            </p>
+                            <button 
+                                onClick={handleStart}
+                                className="bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-bold py-3 px-8 rounded-full transition-all transform hover:scale-105 shadow-md"
+                            >
+                                スタート
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            // 結果画面
+            if (gameState === 'result') {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="bg-white max-w-lg w-full rounded-xl shadow-xl p-8 text-center fade-in border-t-8 border-yellow-400">
+                            <h2 className="text-3xl font-bold text-gray-800 mb-4">結果発表</h2>
+                            <div className="text-6xl font-bold text-yellow-500 mb-4">
+                                {score} <span className="text-2xl text-gray-400">/ {quizData.length}</span>
+                            </div>
+                            <p className="text-gray-600 mb-8 text-lg">
+                                {score === 10 ? "素晴らしい！完璧なマッチングスキルです！" : 
+                                 score >= 7 ? "かなり理解されています！現場感覚バッチリ。" :
+                                 "惜しい！解説を読んで理解を深めましょう。"}
+                            </p>
+                            <button 
+                                onClick={handleStart}
+                                className="bg-orange-400 hover:bg-orange-500 text-white font-bold py-2 px-6 rounded-lg transition-colors shadow"
+                            >
+                                もう一度挑戦する
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            // クイズ画面
+            const isCorrect = userAnswers.type === currentQuestion.correct.type && 
+                              userAnswers.func === currentQuestion.correct.func && 
+                              userAnswers.ward === currentQuestion.correct.ward;
+            
+            const isFilled = userAnswers.type && userAnswers.func && userAnswers.ward;
+
+            return (
+                <div className="min-h-screen py-8 px-4 flex justify-center items-start">
+                    <div className="bg-white max-w-2xl w-full rounded-xl shadow-lg overflow-hidden fade-in">
+                        {/* Header / Progress */}
+                        <div className="bg-yellow-400 p-4 text-gray-800 flex justify-between items-center">
+                            <span className="font-bold text-lg">Q{currentQIndex + 1}</span>
+                            <span className="text-sm font-medium">残り {quizData.length - currentQIndex} 問</span>
+                        </div>
+                        <div className="h-2 bg-gray-200">
+                            <div 
+                                className="h-full bg-orange-400 transition-all duration-300"
+                                style={{ width: `${((currentQIndex + 1) / quizData.length) * 100}%` }}
+                            ></div>
+                        </div>
+
+                        {/* Scenario */}
+                        <div className="p-6 border-b border-gray-100">
+                            <h3 className="text-gray-500 text-sm font-bold mb-2 uppercase tracking-wide">ターゲット像</h3>
+                            <div className="text-xl font-bold text-gray-800 leading-relaxed bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-400">
+                                {currentQuestion.scenario}
+                            </div>
+                        </div>
+
+                        {/* Input Area */}
+                        <div className="p-6 space-y-6">
+                            {/* Type Selection */}
+                            <div>
+                                <label className="block text-gray-700 font-bold mb-2 text-sm flex items-center">
+                                    <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded mr-2 text-xs border border-gray-200">STEP 1</span>
+                                    病院区分を選んでください
+                                </label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {options.types.map(opt => (
+                                        <button
+                                            key={opt}
+                                            onClick={() => handleSelect('type', opt)}
+                                            disabled={showFeedback}
+                                            className={`py-2 px-3 rounded border text-sm transition-all font-medium ${
+                                                userAnswers.type === opt 
+                                                ? 'bg-yellow-400 text-gray-900 border-yellow-500 shadow-md transform scale-105' 
+                                                : 'bg-white text-gray-600 border-gray-200 hover:bg-yellow-50 hover:border-yellow-200'
+                                            } ${showFeedback && opt === currentQuestion.correct.type ? 'ring-2 ring-green-400' : ''}`}
+                                        >
+                                            {opt}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Function Selection */}
+                            <div>
+                                <label className="block text-gray-700 font-bold mb-2 text-sm flex items-center">
+                                    <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded mr-2 text-xs border border-gray-200">STEP 2</span>
+                                    病院機能を選んでください
+                                </label>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    {options.funcs.map(opt => (
+                                        <button
+                                            key={opt}
+                                            onClick={() => handleSelect('func', opt)}
+                                            disabled={showFeedback}
+                                            className={`py-2 px-2 rounded border text-xs sm:text-sm transition-all font-medium ${
+                                                userAnswers.func === opt 
+                                                ? 'bg-yellow-400 text-gray-900 border-yellow-500 shadow-md transform scale-105' 
+                                                : 'bg-white text-gray-600 border-gray-200 hover:bg-yellow-50 hover:border-yellow-200'
+                                            } ${showFeedback && opt === currentQuestion.correct.func ? 'ring-2 ring-green-400' : ''}`}
+                                        >
+                                            {opt}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Ward Selection */}
+                            <div>
+                                <label className="block text-gray-700 font-bold mb-2 text-sm flex items-center">
+                                    <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded mr-2 text-xs border border-gray-200">STEP 3</span>
+                                    病棟・配属を選んでください
+                                </label>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    {options.wards.map(opt => (
+                                        <button
+                                            key={opt}
+                                            onClick={() => handleSelect('ward', opt)}
+                                            disabled={showFeedback}
+                                            className={`py-2 px-2 rounded border text-xs sm:text-sm transition-all font-medium ${
+                                                userAnswers.ward === opt 
+                                                ? 'bg-yellow-400 text-gray-900 border-yellow-500 shadow-md transform scale-105' 
+                                                : 'bg-white text-gray-600 border-gray-200 hover:bg-yellow-50 hover:border-yellow-200'
+                                            } ${showFeedback && opt === currentQuestion.correct.ward ? 'ring-2 ring-green-400' : ''}`}
+                                        >
+                                            {opt}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            {!showFeedback && (
+                                <button 
+                                    onClick={handleSubmit}
+                                    disabled={!isFilled}
+                                    className={`w-full py-4 rounded-lg font-bold text-lg shadow-md transition-all ${
+                                        isFilled 
+                                        ? 'bg-orange-400 hover:bg-orange-500 text-white cursor-pointer transform hover:-translate-y-1' 
+                                        : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                    }`}
+                                >
+                                    回答する
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Feedback Section */}
+                        {showFeedback && (
+                            <div className={`p-6 border-t-2 ${isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'} fade-in`}>
+                                <div className="flex items-center mb-4">
+                                    <div className={`text-4xl mr-4 ${isCorrect ? 'text-green-600' : 'text-red-600'}`}>
+                                        <i className={`fa-solid ${isCorrect ? 'fa-circle-check' : 'fa-circle-xmark'}`}></i>
+                                    </div>
+                                    <div>
+                                        <h3 className={`text-xl font-bold ${isCorrect ? 'text-green-800' : 'text-red-800'}`}>
+                                            {isCorrect ? '正解！' : '不正解...'}
+                                        </h3>
+                                        <p className="text-sm text-gray-600">
+                                            あなたの回答: {userAnswers.type} / {userAnswers.func} / {userAnswers.ward}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white p-4 rounded border border-gray-200 mb-6 shadow-sm">
+                                    <p className="text-xs text-gray-500 font-bold uppercase mb-1">正解</p>
+                                    <p className="text-lg font-bold text-gray-800 mb-2">
+                                        {currentQuestion.correct.type} <span className="text-gray-300 mx-1">|</span>
+                                        {currentQuestion.correct.func} <span className="text-gray-300 mx-1">|</span>
+                                        {currentQuestion.correct.ward}
+                                    </p>
+                                    <div className="mt-3 text-gray-700 text-sm leading-relaxed border-t pt-2 border-dashed border-gray-300">
+                                        <span className="font-bold text-yellow-600">【解説】</span><br/>
+                                        {currentQuestion.explanation}
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={handleNext}
+                                    className="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 rounded-lg shadow transition-colors"
+                                >
+                                    {currentQIndex < quizData.length - 1 ? '次の問題へ' : '結果を見る'} <i className="fa-solid fa-arrow-right ml-2"></i>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
